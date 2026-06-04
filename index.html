@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC Code Classifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --pink:#fe3c72;
+  --pink2:#e8295f;
+  --pink-dim:rgba(254,60,114,0.07);
+  --pink-soft:rgba(254,60,114,0.12);
+  --charcoal:#424242;
+  --bg:#FFF5F7;
+  --surface:#FFFFFF;
+  --surface2:#FFF9FA;
+  --border:#F0E4E8;
+  --border2:#E8D5DB;
+  --green:#0A7E5A;
+  --green-dim:rgba(10,126,90,0.08);
+  --green-soft:rgba(10,126,90,0.13);
+  --amber:#A05C00;
+  --amber-dim:rgba(160,92,0,0.07);
+  --amber-soft:rgba(160,92,0,0.12);
+  --red:#C0152A;
+  --text:#424242;
+  --text2:#6D6D6D;
+  --text3:#ABABAB;
+  --shadow-sm:0 1px 3px rgba(66,0,20,0.05),0 1px 2px rgba(66,0,20,0.04);
+  --shadow:0 4px 14px rgba(66,0,20,0.07),0 2px 6px rgba(66,0,20,0.04);
+  --shadow-lg:0 8px 28px rgba(66,0,20,0.09),0 4px 10px rgba(66,0,20,0.05);
+  --mono:'JetBrains Mono',monospace;
+}
+html,body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;min-height:100vh}
+.root{max-width:860px;margin:0 auto;padding:52px 24px 80px}
+
+/* ── Header ── */
+.header{margin-bottom:44px}
+.logo{display:inline-flex;align-items:center;gap:9px;margin-bottom:16px}
+.logo-mark{width:30px;height:30px;border-radius:9px;background:var(--pink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(254,60,114,0.35)}
+.logo-mark svg{width:14px;height:14px}
+.logo-name{font-size:13px;font-weight:700;color:var(--charcoal);letter-spacing:-0.1px}
+.headline{font-size:32px;font-weight:800;color:var(--charcoal);letter-spacing:-0.8px;line-height:1.18;margin-bottom:11px}
+.headline span{color:var(--pink)}
+.sub{font-size:13.5px;color:var(--text2);line-height:1.68;max-width:560px;margin-bottom:20px;font-weight:400}
+.badge-row{display:flex;gap:7px;flex-wrap:wrap}
+.badge{font-size:10.5px;font-weight:600;padding:4px 11px;border-radius:20px;letter-spacing:0.03em}
+.badge-pink{color:var(--pink2);background:var(--pink-soft);border:1px solid rgba(254,60,114,0.2)}
+.badge-green{color:var(--green);background:var(--green-soft);border:1px solid rgba(10,126,90,0.2)}
+
+/* ── Panel ── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:18px;box-shadow:var(--shadow)}
+.panel-header{padding:14px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface2)}
+.panel-icon{width:22px;height:22px;border-radius:7px;background:var(--pink-dim);display:flex;align-items:center;justify-content:center}
+.panel-icon svg{width:11px;height:11px;color:var(--pink)}
+.panel-title{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text2)}
+.panel-body{padding:22px}
+
+textarea{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:13.5px;line-height:1.65;padding:15px 17px;resize:vertical;min-height:180px;transition:border-color 0.2s,box-shadow 0.2s;outline:none;font-weight:400}
+textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px var(--pink-dim)}
+textarea::placeholder{color:var(--text3)}
+
+.presets{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.preset-btn{font-size:11.5px;font-weight:600;padding:6px 15px;border-radius:20px;border:1.5px solid var(--border2);background:var(--surface);color:var(--text2);cursor:pointer;transition:all 0.18s;font-family:'Plus Jakarta Sans',sans-serif}
+.preset-btn:hover{border-color:var(--pink);color:var(--pink);background:var(--pink-dim)}
+
+.run-btn{width:100%;margin-top:18px;padding:15px 20px;border-radius:11px;background:var(--pink);border:none;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:10px;letter-spacing:0.01em;box-shadow:0 3px 12px rgba(254,60,114,0.35)}
+.run-btn:hover{background:var(--pink2);box-shadow:0 5px 18px rgba(254,60,114,0.42);transform:translateY(-1px)}
+.run-btn:active{transform:translateY(0)}
+.run-btn:disabled{background:#E8C5CD;color:#C49AA4;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* ── Thinking ── */
+.thinking-block{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:18px;overflow:hidden;box-shadow:var(--shadow)}
+.thinking-header{padding:14px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface2)}
+.thinking-pulse{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.82)}}
+.thinking-title{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--amber)}
+.thinking-body{padding:20px 22px}
+.step{display:flex;gap:14px;margin-bottom:16px;opacity:0;animation:fadein 0.4s forwards}
+.step:last-child{margin-bottom:0}
+@keyframes fadein{to{opacity:1}}
+.step-num{width:24px;height:24px;border-radius:8px;background:var(--amber-soft);border:1px solid rgba(160,92,0,0.2);color:var(--amber);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;font-family:var(--mono)}
+.step-label{font-size:10px;font-weight:700;color:var(--amber);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px}
+.step-text{font-size:13px;color:var(--text2);line-height:1.65;font-weight:400}
+
+/* ── Result Card ── */
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;opacity:0;animation:fadein 0.5s 0.1s forwards;box-shadow:var(--shadow-lg)}
+.result-header{padding:14px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface2)}
+.result-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.result-title{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--green)}
+.result-body{padding:24px}
+
+.soc-hero{background:linear-gradient(135deg,var(--pink-dim),rgba(254,60,114,0.03));border:1px solid rgba(254,60,114,0.15);border-radius:13px;padding:22px 24px;margin-bottom:20px;display:flex;align-items:flex-start;gap:22px;flex-wrap:wrap}
+.soc-code-label{font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);margin-bottom:7px}
+.soc-code{font-family:var(--mono);font-size:36px;font-weight:500;color:var(--pink);letter-spacing:4px;line-height:1}
+.soc-divider{width:1px;background:var(--border2);align-self:stretch;margin:0 4px}
+.soc-info{flex:1;min-width:200px}
+.soc-title{font-size:19px;font-weight:700;color:var(--charcoal);margin-bottom:5px;line-height:1.3;letter-spacing:-0.3px}
+.soc-group{font-size:12.5px;color:var(--text2);margin-bottom:14px;font-weight:500}
+.conf-row{display:flex;align-items:center;gap:12px}
+.conf-label{font-size:10px;color:var(--text3);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap}
+.conf-bar-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.conf-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--pink),#ff7a9a);transition:width 1.1s cubic-bezier(0.4,0,0.2,1)}
+.conf-pct{font-family:var(--mono);font-size:12px;font-weight:500;min-width:34px}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+@media(max-width:500px){.grid-2{grid-template-columns:1fr}}
+.info-card{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:16px 18px}
+.info-label{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:7px}
+.info-val{font-size:14.5px;color:var(--charcoal);font-weight:600;letter-spacing:-0.1px}
+.info-sub{font-size:11px;color:var(--text3);margin-top:4px;font-weight:400}
+
+.wage-outer{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:18px;margin-bottom:14px}
+.wage-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.wage-chip{flex:1;min-width:90px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 15px;text-align:center;box-shadow:var(--shadow-sm)}
+.wage-tier{font-size:9px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:7px}
+.wage-amt{font-family:var(--mono);font-size:13.5px;font-weight:500;color:var(--charcoal)}
+.wage-tier.t1{color:#ABABAB}
+.wage-tier.t2{color:var(--pink)}
+.wage-tier.t3{color:var(--amber)}
+.wage-tier.t4{color:var(--green)}
+
+.reasoning-block{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:18px;margin-bottom:14px}
+.reasoning-label{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.reasoning-text{font-size:13.5px;color:var(--text2);line-height:1.75;font-weight:400}
+
+.alts-label{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.alt-codes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.alt-chip{font-family:var(--mono);font-size:11px;padding:6px 13px;border-radius:8px;background:var(--surface2);border:1px solid var(--border2);color:var(--text2)}
+.alt-chip strong{color:var(--pink);margin-right:7px;font-weight:600}
+
+.disclaimer{padding:14px 16px;border-radius:11px;background:var(--amber-dim);border:1px solid rgba(160,92,0,0.16);font-size:12px;color:var(--amber);line-height:1.65;font-weight:500}
+
+.error-box{background:rgba(192,21,42,0.06);border:1px solid rgba(192,21,42,0.18);border-radius:11px;padding:16px;color:#9B1221;font-size:13px;line-height:1.65;margin-bottom:16px}
+
+/* ── Footer ── */
+.footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.footer-left{font-size:12px;color:var(--text3);font-weight:400}
+.footer-left a{color:var(--pink);text-decoration:none;font-weight:600}
+.footer-left a:hover{text-decoration:underline}
+
+.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,0.35);border-top-color:#fff;border-radius:50%;animation:spin 0.75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="root">
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="5" height="5" rx="1.5" fill="white"/>
+          <rect x="8" y="1" width="5" height="5" rx="1.5" fill="white" opacity="0.65"/>
+          <rect x="1" y="8" width="5" height="5" rx="1.5" fill="white" opacity="0.65"/>
+          <rect x="8" y="8" width="5" height="5" rx="1.5" fill="white" opacity="0.35"/>
+        </svg>
+      </div>
+      <div class="logo-name">ParaLeagle</div>
+    </div>
+    <div class="headline">SOC Code <span>Classifier</span></div>
+    <div class="sub">Paste any job description and get the correct Standard Occupational Classification code with DOL prevailing wage levels, specialty occupation determination, and filing-ready reasoning — powered by multi-step AI reasoning.</div>
+    <div class="badge-row">
+      <span class="badge badge-pink">O*NET Aligned</span>
+      <span class="badge badge-pink">BLS SOC 2018</span>
+      <span class="badge badge-pink">DOL FLC Wages</span>
+      <span class="badge badge-pink">H-1B LCA Ready</span>
+      <span class="badge badge-pink">Specialty Occupation Test</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-icon">
+        <svg viewBox="0 0 11 11" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M1 2h9M1 5.5h6M1 9h4"/>
+        </svg>
+      </div>
+      <div class="panel-title">Job Description Input</div>
+    </div>
+    <div class="panel-body">
+      <textarea id="jd-input" placeholder="Paste the full job description here — job title, responsibilities, required skills, education requirements, tech stack, etc.
+
+Example: 'Senior Software Engineer — Design and build distributed backend services in Python. Work with Kafka, PostgreSQL, and Kubernetes. 3+ years required, BS in CS or equivalent...'"></textarea>
+      <div class="presets">
+        <button class="preset-btn" onclick="loadPreset('swe')">Software Engineer</button>
+        <button class="preset-btn" onclick="loadPreset('ds')">Data Scientist</button>
+        <button class="preset-btn" onclick="loadPreset('pm')">Product Manager</button>
+        <button class="preset-btn" onclick="loadPreset('android')">Android Engineer</button>
+        <button class="preset-btn" onclick="loadPreset('fin')">Financial Analyst</button>
+        <button class="preset-btn" onclick="loadPreset('mle')">ML Engineer</button>
+      </div>
+      <button class="run-btn" id="run-btn" onclick="runClassifier()">
+        <span id="btn-label">Classify SOC Code</span>
+        <span id="btn-spinner" style="display:none"><div class="spinner"></div></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="thinking-area"></div>
+  <div id="result-area"></div>
+
+  <div class="footer">
+    <div class="footer-left">Built by <a href="https://linkedin.com/in/atul-khandekar-179a69182">Atul Khandekar</a> · <a href="https://github.com/Atul-Khandekar">GitHub</a></div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  swe: `Software Engineer – Backend Infrastructure\n\nWe are looking for a Software Engineer to join our infrastructure team. You will design, build, and maintain distributed backend systems that power our core platform.\n\nResponsibilities:\n- Design and implement RESTful APIs and microservices in Python and Go\n- Build and optimize data pipelines using Apache Kafka and Spark\n- Work with PostgreSQL, Redis, and Elasticsearch at scale\n- Deploy and monitor services on Kubernetes (GKE)\n- Participate in on-call rotation; debug production incidents\n\nRequirements:\n- 3+ years of backend software development experience\n- Strong proficiency in Python or Go\n- Experience with distributed systems and cloud infrastructure (GCP/AWS)\n- Bachelor's degree in Computer Science, Engineering, or equivalent`,
+
+  ds: `Data Scientist – Growth Analytics\n\nJoin our data science team to build predictive models that drive user acquisition and retention decisions.\n\nResponsibilities:\n- Develop machine learning models for churn prediction and LTV estimation\n- Run A/B experiments end-to-end: design, analysis, and reporting\n- Build dashboards and data visualizations using Tableau and Python (Pandas, Matplotlib)\n- Partner with product and engineering on data instrumentation\n- Present findings to senior leadership\n\nRequirements:\n- 2+ years of data science or quantitative research experience\n- Proficiency in Python (scikit-learn, XGBoost) and SQL\n- Experience with statistical modeling and experiment design\n- Master's or PhD in Statistics, Mathematics, CS, or related field preferred`,
+
+  pm: `Technical Product Manager – Platform\n\nWe need a Technical PM to own the roadmap for our developer platform.\n\nResponsibilities:\n- Define and prioritize features for our public API and SDKs\n- Write detailed product requirements and technical specifications\n- Work closely with engineering leads on architecture decisions\n- Conduct user research with developer customers\n- Track KPIs and report on platform health\n\nRequirements:\n- 3+ years of product management experience at a tech company\n- Strong understanding of APIs, webhooks, and developer tooling\n- Ability to read and review code; prior engineering background a plus\n- Bachelor's degree required`,
+
+  android: `Android Engineer – Consumer App\n\nWe are looking for an Android Engineer to build user-facing features on our consumer mobile app, used by millions of people worldwide.\n\nResponsibilities:\n- Build and ship features using Kotlin and Jetpack Compose\n- Implement offline-first data sync using Room and WorkManager\n- Integrate REST APIs via Retrofit; manage state with MVVM + Hilt\n- Write unit and integration tests (JUnit, Mockk)\n- Profile and optimize app performance (startup time, frame rate, APK size)\n- Participate in code reviews and architecture discussions\n\nRequirements:\n- 2+ years of Android development experience\n- Strong Kotlin skills; experience with Jetpack libraries\n- Understanding of Android internals (ART, threading, memory management)\n- Bachelor's in Computer Science or equivalent`,
+
+  fin: `Financial Analyst – Corporate Finance\n\nJoin our FP&A team to support financial planning, forecasting, and business performance analysis.\n\nResponsibilities:\n- Build and maintain financial models for revenue forecasting and scenario analysis\n- Prepare monthly variance analyses comparing actuals vs. budget\n- Support the annual budgeting process across all business units\n- Create executive-level dashboards and presentations\n- Collaborate with accounting and business partners on close activities\n\nRequirements:\n- 2+ years of financial analysis or investment banking experience\n- Advanced Excel and financial modeling skills\n- Experience with ERP systems (SAP, Oracle, or NetSuite)\n- CPA or CFA candidate preferred; Bachelor's in Finance, Accounting, or Economics`,
+
+  mle: `Machine Learning Engineer – Recommendations\n\nWe are hiring an ML Engineer to build and productionize recommendation systems at scale.\n\nResponsibilities:\n- Design and train large-scale recommendation and ranking models (collaborative filtering, neural networks)\n- Own the full ML lifecycle: data collection, feature engineering, training, evaluation, deployment\n- Build model serving infrastructure using TensorFlow Serving and FastAPI\n- Monitor model performance in production; run online A/B experiments\n- Collaborate with data engineers on feature pipelines (Spark, Airflow)\n\nRequirements:\n- 3+ years of ML engineering experience\n- Strong Python; experience with TensorFlow, PyTorch, or JAX\n- Familiarity with MLOps tools (MLflow, Kubeflow, SageMaker)\n- Bachelor's or Master's in Computer Science, Statistics, or related field`
+};
+
+function loadPreset(key){document.getElementById('jd-input').value=PRESETS[key];}
+
+function setLoading(v){
+  const btn=document.getElementById('run-btn');
+  document.getElementById('btn-label').textContent=v?'Classifying…':'Classify SOC Code';
+  document.getElementById('btn-spinner').style.display=v?'block':'none';
+  btn.disabled=v;
+}
+
+function showThinking(steps){
+  let html=`<div class="thinking-block"><div class="thinking-header"><div class="thinking-pulse"></div><div class="thinking-title">Reasoning Chain — Multi-Step Classification</div></div><div class="thinking-body">`;
+  steps.forEach((s,i)=>{
+    html+=`<div class="step" style="animation-delay:${i*0.1}s"><div class="step-num">${i+1}</div><div><div class="step-label">${s.label}</div><div class="step-text">${s.text}</div></div></div>`;
+  });
+  html+=`</div></div>`;
+  document.getElementById('thinking-area').innerHTML=html;
+}
+
+function showError(msg){document.getElementById('result-area').innerHTML=`<div class="error-box">⚠ ${msg}</div>`;}
+
+function confColor(n){return n>=85?'var(--green)':n>=65?'var(--amber)':'var(--red)';}
+
+function showResult(data){
+  const conf=data.confidence||82;
+  const wages=data.wages||{Level1:'$60,000',Level2:'$78,000',Level3:'$96,000',Level4:'$120,000'};
+  const alts=data.alternatives||[];
+  document.getElementById('result-area').innerHTML=`
+  <div class="result-card">
+    <div class="result-header"><div class="result-dot"></div><div class="result-title">Classification Result</div></div>
+    <div class="result-body">
+      <div class="soc-hero">
+        <div><div class="soc-code-label">SOC Code</div><div class="soc-code">${data.soc_code}</div></div>
+        <div class="soc-divider"></div>
+        <div class="soc-info">
+          <div class="soc-title">${data.soc_title}</div>
+          <div class="soc-group">${data.major_group}</div>
+          <div class="conf-row">
+            <div class="conf-label">Confidence</div>
+            <div class="conf-bar-track"><div class="conf-bar-fill" id="conf-fill" style="width:0%"></div></div>
+            <div class="conf-pct" style="color:${confColor(conf)}">${conf}%</div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="info-card">
+          <div class="info-label">O*NET Reference Code</div>
+          <div class="info-val" style="font-family:var(--mono);font-weight:500">${data.onet_code||data.soc_code+'.00'}</div>
+          <div class="info-sub">Bureau of Labor Statistics</div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">Specialty Occupation Test</div>
+          <div class="info-val" style="color:${data.specialty_occupation?'var(--green)':'var(--amber)'}">${data.specialty_occupation?'✓ Qualifies':'⚠ Review Required'}</div>
+          <div class="info-sub">H-1B INA §214(i)(1)</div>
+        </div>
+      </div>
+      <div class="wage-outer">
+        <div class="info-label">DOL Prevailing Wage Levels · ${data.wage_area||'National Average (FLC Data)'}</div>
+        <div class="wage-row">
+          <div class="wage-chip"><div class="wage-tier t1">Level I · Entry</div><div class="wage-amt">${wages.Level1}</div></div>
+          <div class="wage-chip"><div class="wage-tier t2">Level II · Qualified</div><div class="wage-amt">${wages.Level2}</div></div>
+          <div class="wage-chip"><div class="wage-tier t3">Level III · Experienced</div><div class="wage-amt">${wages.Level3}</div></div>
+          <div class="wage-chip"><div class="wage-tier t4">Level IV · Fully Competent</div><div class="wage-amt">${wages.Level4}</div></div>
+        </div>
+      </div>
+      <div class="reasoning-block">
+        <div class="reasoning-label">Classification Reasoning</div>
+        <div class="reasoning-text">${data.reasoning}</div>
+      </div>
+      ${alts.length?`<div class="alts-label">Alternative Codes to Consider</div><div class="alt-codes">${alts.map(a=>`<div class="alt-chip"><strong>${a.code}</strong>${a.title}</div>`).join('')}</div>`:''}
+      <div class="disclaimer">⚠ This classification is AI-generated for review and workflow purposes only. All SOC codes used in H-1B Labor Condition Applications (LCA) must be validated by a licensed immigration attorney before submission to the Department of Labor (DOL) or USCIS.</div>
+    </div>
+  </div>`;
+  setTimeout(()=>{const f=document.getElementById('conf-fill');if(f)f.style.width=conf+'%';},200);
+}
+
+async function runClassifier(){
+  const jd=document.getElementById('jd-input').value.trim();
+  if(!jd){alert('Please paste a job description first.');return;}
+  setLoading(true);
+  document.getElementById('thinking-area').innerHTML='';
+  document.getElementById('result-area').innerHTML='';
+  showThinking([
+    {label:'Step 1 — Duty Extraction',text:'Parsing the job description to identify core duties, required degree fields, and specialized skill requirements that determine SOC eligibility…'},
+    {label:'Step 2 — Major Group Mapping',text:'Matching extracted duties against the 23 SOC major occupational groups (BLS 2018) using primary job function and industry context…'},
+    {label:'Step 3 — 6-Digit Code Narrowing',text:'Narrowing from major group to the detailed 6-digit SOC code using O*NET task descriptors and occupational crosswalk data…'},
+    {label:'Step 4 — Specialty Occupation Test',text:'Applying INA §214(i)(1) four-part test: does the position require theoretical and practical application of highly specialized knowledge plus a minimum bachelor\'s degree in a specific field?'},
+    {label:'Step 5 — DOL Wage Level Retrieval',text:'Generating FLC prevailing wage estimates across all four levels for H-1B LCA compliance. Level I = entry, Level IV = fully competent…'},
+  ]);
+  const prompt=`You are an expert U.S. immigration attorney and DOL specialist with deep knowledge of Standard Occupational Classification (SOC) codes, O*NET descriptors, and H-1B prevailing wage rules.
+
+Analyze this job description and return ONLY a raw JSON object with NO markdown, NO code fences, NO preamble:
+
+{
+  "soc_code": "XX-XXXX",
+  "soc_title": "Official SOC Title from BLS 2018",
+  "major_group": "XX-0000 Major Group Name",
+  "onet_code": "XX-XXXX.XX",
+  "confidence": 0-100,
+  "specialty_occupation": true or false,
+  "wage_area": "National Average",
+  "wages": {
+    "Level1": "$XX,XXX",
+    "Level2": "$XX,XXX",
+    "Level3": "$XX,XXX",
+    "Level4": "$XXX,XXX"
+  },
+  "reasoning": "2-3 sentences explaining why this SOC code is correct. Reference specific duties from the JD, cite BLS/O*NET criteria, and note any classification ambiguity.",
+  "alternatives": [
+    {"code": "XX-XXXX", "title": "Alternative SOC Title"},
+    {"code": "XX-XXXX", "title": "Alternative SOC Title"}
+  ]
+}
+
+Rules:
+- Use official BLS SOC 2018 taxonomy only
+- Wages must be realistic approximate DOL FLC prevailing wages (annual salary)
+- specialty_occupation = true if the role typically requires a minimum bachelor's degree in a specific field of study
+- confidence: 90+ = unambiguous single match, 70-89 = strong match with some overlap, 50-69 = ambiguous between multiple codes
+- List 1-2 alternative codes that could also apply
+
+JOB DESCRIPTION:
+${jd}`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const d=await res.json();
+    if(!res.ok)throw new Error(d.error?.message||'API error '+res.status);
+    const raw=d.content.map(c=>c.text||'').join('');
+    let parsed;
+    try{const clean=raw.replace(/```json|```/g,'').trim();const m=clean.match(/\{[\s\S]*\}/);parsed=JSON.parse(m?m[0]:clean);}
+    catch(e){throw new Error('Could not parse result. Response: '+raw.slice(0,300));}
+    showResult(parsed);
+  }catch(e){showError(e.message||'An error occurred. Please try again.');console.error(e);}
+  finally{setLoading(false);}
+}
+</script>
+</body>
+</html>
